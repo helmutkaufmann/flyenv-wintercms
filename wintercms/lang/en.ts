@@ -44,7 +44,7 @@ export default {
   site: 'Add site',
   composerFile: 'Import from composer.json (optional)',
   composerHint:
-    'Installs its packages and repositories. An auth.json next to it is copied; SSH keys and your global Composer login also work.',
+    'Installs its packages and repositories. An auth.json next to it is copied; SSH keys and your global Composer login also work. Plugins of that project that are not installed by Composer are copied too.',
   importConfirm:
     'Add the packages and repositories from {file} to {path} and install them? Only import files you trust: packages run code. A backup is made first.',
   restoreConfirm:

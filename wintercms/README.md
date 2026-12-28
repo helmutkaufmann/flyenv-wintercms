@@ -13,6 +13,10 @@ endorsed by the Winter CMS project. macOS only for now; License: MIT.
   `repositories` (relative `path` repositories are made absolute), `allow-plugins` and
   `minimum-stability`. Winter core and `laravel/framework` keep the project's versions;
   scripts, audit and TLS settings are not copied.
+- If the imported `composer.json` belongs to a Winter project, its plugins that Composer does
+  not install are copied as well (without `.git`), with the libraries they name. A plugin whose
+  migration fails is disabled and reported in the log. Plugins disabled in that project are
+  disabled too (also after "Copy from project").
 - Private repositories: an `auth.json` next to the imported file is copied (mode 600);
   SSH keys and the global Composer credentials are used as usual. Prompts are disabled, so
   missing credentials make the task fail.

@@ -341,6 +341,68 @@ export async function useMailpit(path: string) {
   await writeFile(file, env)
 }
 
+/** Plugins that are disabled in the source are disabled in the target too. */
+async function copyDisabledState(ctx: Context, php: string, path: string, sourcePath: string) {
+  const list = async (dir: string) => {
+    const output = await artisan({ ...ctx, log: () => {} }, php, dir, 'plugin:list')
+    return output.split('\n').map((row) => row.split('|').map((cell) => cell.trim()))
+  }
+  // Needs the source's database; without it everything stays enabled.
+  const source = await list(sourcePath).catch(() => [])
+  const disabled = source.filter((cells) => cells[4] === 'No').map((cells) => cells[1])
+  if (!disabled.length) return
+  const present = new Set((await list(path)).map((cells) => cells[1]))
+  for (const code of disabled.filter((name) => present.has(name))) {
+    await artisan(ctx, php, path, 'plugin:disable', code)
+    ctx.log(`${code}: disabled, as in the source project\n`)
+  }
+}
+
+/** winter:up, disabling a plugin whose migration fails so that the others still get theirs. */
+async function migrateSkippingBroken(ctx: Context, php: string, path: string) {
+  const disabled = new Set<string>()
+  for (;;) {
+    let output = ''
+    const log = (line: string) => {
+      output += line
+      ctx.log(line)
+    }
+    try {
+      await artisan({ ...ctx, log }, php, path, 'winter:up')
+      return
+    } catch (error) {
+      const code = [...output.matchAll(/Migrating [^\n]*\((\w+\.\w+)\) plugin/g)].at(-1)?.[1]
+      if (!code || disabled.has(code)) throw error
+      disabled.add(code)
+      await artisan(ctx, php, path, 'plugin:disable', code)
+      ctx.log(`WARNING: ${code} could not be migrated and was disabled\n`)
+    }
+  }
+}
+
+/**
+ * composer.json does not know about plugins that were put into plugins/ by hand, so copy those
+ * from the project the composer.json belongs to. Plugins already present are left alone.
+ */
+async function copyLocalPlugins(ctx: Context, php: string, path: string, composerFile: string) {
+  const sourcePath = dirname(composerFile)
+  if (resolve(sourcePath) === resolve(path) || !isWinterProject(sourcePath)) return
+  const missing = (await projectContents(sourcePath)).plugins.filter(
+    (plugin) => !existsSync(join(path, 'plugins', plugin))
+  )
+  const local = await composerPlugins(ctx, php, path, sourcePath, missing)
+  for (const plugin of local) {
+    await cp(join(sourcePath, 'plugins', plugin), join(path, 'plugins', plugin), {
+      recursive: true,
+      dereference: true,
+      filter: (file) => !['node_modules', '.git', '.DS_Store'].includes(basename(file))
+    })
+    ctx.log(`copied plugins/${plugin}\n`)
+  }
+  if (local.length) await migrateSkippingBroken(ctx, php, path)
+  await copyDisabledState(ctx, php, path, sourcePath)
+}
+
 export async function createProject(ctx: Context, request: CreateRequest): Promise<void> {
   const path = resolve(request.path)
   if (!isAbsolute(request.path)) throw new Error('invalidPath')
@@ -400,6 +462,11 @@ export async function createProject(ctx: Context, request: CreateRequest): Promi
     WINTER_ADMIN_EMAIL: request.adminEmail,
     WINTER_ADMIN_PASSWORD: request.adminPassword
   })
+  if (request.composerFile) {
+    // Last, so that the project is usable even if one of these plugins fails to migrate.
+    await copyLocalPlugins(ctx, request.phpBin, path, request.composerFile)
+    await remirror(ctx, request.phpBin, path)
+  }
 }
 
 const INFO_SCRIPT = `
@@ -589,7 +656,10 @@ export async function copyFromProject(
     })
     ctx.log('copied media\n')
   }
-  if (plugins.length) await artisan(ctx, php, path, 'winter:up')
+  if (plugins.length) {
+    await migrateSkippingBroken(ctx, php, path)
+    await copyDisabledState(ctx, php, path, request.source)
+  }
   if (activate) await artisan(ctx, php, path, 'theme:use', activate, '--force')
   await remirror(ctx, php, path)
   await artisan(ctx, php, path, 'cache:clear')
@@ -687,6 +757,7 @@ export async function runAction(
         throw error
       }
       await artisan(ctx, php, path, 'winter:up')
+      await copyLocalPlugins(ctx, php, path, arg!)
       await remirror(ctx, php, path)
       break
     }

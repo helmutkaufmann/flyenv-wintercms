@@ -38,6 +38,12 @@ Create and manage local [Winter CMS](https://wintercms.com) projects from within
 
 New projects use SQLite and Winter 1.3, which is a development branch, not a stable release.
 
+## Set up from an existing composer.json
+
+In **New project** or **Import composer.json**, choose the `composer.json` in your existing project's
+folder. Its packages are installed with Composer, and its plugins that were not installed with
+Composer are copied. Plugins disabled there are disabled here too. If a copied plugin's migration fails, it is disabled and named in the log.
+
 ## Copy themes and plugins from another project
 
 1. In the target project, click **Copy from project** and choose the source project's folder.

@@ -66,7 +66,10 @@ await writeFile(
   join(own, 'Plugin.php'),
   '<?php namespace Acme\\Own; class Plugin extends \\System\\Classes\\PluginBase {}'
 )
-await writeFile(join(own, 'plugin.yaml'), 'plugin:\n  name: Own\n  description: Test\n  author: Acme\n')
+await writeFile(
+  join(own, 'plugin.yaml'),
+  'plugin:\n  name: Own\n  description: Test\n  author: Acme\n'
+)
 await writeFile(
   join(own, 'composer.json'),
   JSON.stringify({ name: 'acme/own', require: { 'mexitek/phpcolors': '^1.0' } })
