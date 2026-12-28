@@ -58,7 +58,7 @@ export default {
   activate: 'Activate theme (optional)',
   media: 'Media library',
   copyHint:
-    'Existing themes and plugins with the same name are replaced; the old ones are kept in the backup folder. Database content such as theme settings is not copied. Only copy from projects you trust.',
+    'Plugins the source installed with Composer are installed with Composer; the others are copied. Existing themes and plugins with the same name are replaced; the old ones are kept in the backup folder. Database content such as theme settings is not copied. Only copy from projects you trust.',
   sameProject: 'Source and target are the same project',
   unknownItem: 'Selected item not found in the source project',
   themeOnly: 'Theme only, without content (text blocks, static pages, menus)',

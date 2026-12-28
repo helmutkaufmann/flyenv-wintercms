@@ -59,7 +59,7 @@ export default {
   activate: 'Theme aktivieren (optional)',
   media: 'Medienbibliothek',
   copyHint:
-    'Vorhandene Themes und Plugins mit gleichem Namen werden ersetzt; die alten bleiben im Sicherungsordner. Datenbankinhalte wie Theme-Einstellungen werden nicht kopiert. Nur aus vertrauenswürdigen Projekten kopieren.',
+    'Plugins, die die Quelle mit Composer installiert hat, werden mit Composer installiert, die anderen kopiert. Vorhandene Themes und Plugins mit gleichem Namen werden ersetzt; die alten bleiben im Sicherungsordner. Datenbankinhalte wie Theme-Einstellungen werden nicht kopiert. Nur aus vertrauenswürdigen Projekten kopieren.',
   sameProject: 'Quelle und Ziel sind dasselbe Projekt',
   unknownItem: 'Auswahl im Quellprojekt nicht gefunden',
   themeOnly: 'Nur das Theme, ohne Inhalte (Textblöcke, statische Seiten, Menüs)',

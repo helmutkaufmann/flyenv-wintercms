@@ -38,11 +38,14 @@ Create and manage local [Winter CMS](https://wintercms.com) projects from within
 
 New projects use SQLite and Winter 1.3, which is a development branch, not a stable release.
 
-## Copy a theme from another project
+## Copy themes and plugins from another project
 
 1. In the target project, click **Copy from project** and choose the source project's folder.
 2. All themes are selected, "Theme only" is on, and the source's active theme is chosen under
    "Activate theme". Change any of these if needed, then click **Copy**.
+
+All plugins are selected too. Those the source installed with Composer are installed with Composer;
+the others are copied.
 
 "Theme only" leaves out text blocks, static pages and menus. CMS pages are still copied. A theme
 that already exists in the target is replaced, and the old version is kept in the backup folder.

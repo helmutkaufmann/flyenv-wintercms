@@ -21,7 +21,12 @@ endorsed by the Winter CMS project. macOS only for now; License: MIT.
   the source project's active theme. Untick what you don't want.
   - "Theme only" leaves out `content/` (text blocks, static pages) and `meta/` (menus); the
     target keeps its own. CMS pages under `pages/` are still copied.
-  - A theme or plugin that already exists is replaced; the old version is kept in the backup folder.
+  - Plugins the source installed with Composer are installed with Composer (with the source's
+    repositories and `auth.json`). The others are copied, without their `.git` folders, and the
+    libraries named in their `composer.json` are installed. A library that can't be installed is
+    reported as a warning in the log.
+  - All plugins are selected by default.
+  - A theme or copied plugin that already exists is replaced; the old version is kept in the backup folder.
   - The active theme is read from the source's database. If that is not reachable, pick the
     theme under "Activate theme".
   - Database content (theme settings, database templates) is not copied, and no asset build

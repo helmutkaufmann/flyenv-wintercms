@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { cp, mkdir, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { projectContents, runAction, type Context } from '../fork/winter'
 
@@ -54,3 +54,29 @@ await runAction(
   JSON.stringify({ ...only, source: target })
 ).then(async () => assert.equal((await projectContents(source, ctx, php)).activeTheme, 'mine'))
 console.log('active theme ok')
+
+// A plugin from Composer is required, a local one is copied together with its library.
+execFileSync('composer', ['require', '--no-interaction', 'winter/wn-sitemap-plugin'], {
+  cwd: source,
+  stdio: 'ignore'
+})
+const own = join(source, 'plugins/acme/own')
+await mkdir(own, { recursive: true })
+await writeFile(
+  join(own, 'Plugin.php'),
+  '<?php namespace Acme\\Own; class Plugin extends \\System\\Classes\\PluginBase {}'
+)
+await writeFile(join(own, 'plugin.yaml'), 'plugin:\n  name: Own\n  description: Test\n  author: Acme\n')
+await writeFile(
+  join(own, 'composer.json'),
+  JSON.stringify({ name: 'acme/own', require: { 'mexitek/phpcolors': '^1.0' } })
+)
+log = ''
+const both = { source, themes: [], plugins: ['winter/sitemap', 'acme/own'], media: false }
+await runAction(ctx, 'copy', php, target, backups, JSON.stringify(both))
+assert.ok(existsSync(join(target, 'plugins/acme/own/Plugin.php')))
+assert.ok(existsSync(join(target, 'vendor/mexitek/phpcolors')))
+const required = JSON.parse(await readFile(join(target, 'composer.json'), 'utf8')).require
+assert.ok(required['winter/wn-sitemap-plugin'])
+assert.doesNotMatch(log, /copied plugins\/winter\/pages/)
+console.log('composer and local plugins ok')

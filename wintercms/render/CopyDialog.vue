@@ -45,7 +45,7 @@
   const props = defineProps<{ source: string; contents: ProjectContents }>()
   const emit = defineEmits<{ close: []; copy: [request: CopyRequest] }>()
   const themes = ref<string[]>([...props.contents.themes])
-  const plugins = ref<string[]>([])
+  const plugins = ref<string[]>([...props.contents.plugins])
   const media = ref(false)
   const themeOnly = ref(true)
   const activate = ref(props.contents.activeTheme ?? '')

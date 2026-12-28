@@ -168,6 +168,23 @@ export async function mergeComposer(ctx: Context, path: string, sourceFile: stri
     }
   }
 
+  mergeRepositories(source, sourceDir, target)
+
+  const allow = source.config?.['allow-plugins']
+  if (allow && typeof allow === 'object') {
+    target.config = { ...target.config }
+    target.config['allow-plugins'] = { ...allow, ...target.config['allow-plugins'] }
+  }
+  if (source['minimum-stability']) {
+    target['minimum-stability'] = source['minimum-stability']
+    target['prefer-stable'] = true
+  }
+  await writeFile(file, JSON.stringify(target, null, 4) + '\n')
+
+  await copyAuth(ctx, sourceDir, path)
+}
+
+function mergeRepositories(source: any, sourceDir: string, target: any) {
   const list = (value: any): any[] =>
     Array.isArray(value)
       ? value
@@ -184,31 +201,103 @@ export async function mergeComposer(ctx: Context, path: string, sourceFile: stri
     repositories.push(repo)
   }
   if (repositories.length) target.repositories = repositories
+}
 
-  const allow = source.config?.['allow-plugins']
-  if (allow && typeof allow === 'object') {
-    target.config = { ...target.config }
-    target.config['allow-plugins'] = { ...allow, ...target.config['allow-plugins'] }
-  }
-  if (source['minimum-stability']) {
-    target['minimum-stability'] = source['minimum-stability']
-    target['prefer-stable'] = true
-  }
-  await writeFile(file, JSON.stringify(target, null, 4) + '\n')
-
-  // Credentials for private repositories. Never logged.
+/** Credentials for private repositories. Never logged. */
+async function copyAuth(ctx: Context, sourceDir: string, path: string) {
   const auth = join(sourceDir, 'auth.json')
-  if (existsSync(auth)) {
-    const targetAuth = join(path, 'auth.json')
-    const merged = await readJson(auth)
-    if (existsSync(targetAuth)) {
-      for (const [key, value] of Object.entries(await readJson(targetAuth))) {
-        merged[key] = { ...merged[key], ...(value as object) }
-      }
+  if (!existsSync(auth)) return
+  const targetAuth = join(path, 'auth.json')
+  const merged = await readJson(auth)
+  if (existsSync(targetAuth)) {
+    for (const [key, value] of Object.entries(await readJson(targetAuth))) {
+      merged[key] = { ...merged[key], ...(value as object) }
     }
-    await writeFile(targetAuth, JSON.stringify(merged, null, 4) + '\n', { mode: 0o600 })
-    ctx.log('auth.json copied\n')
   }
+  await writeFile(targetAuth, JSON.stringify(merged, null, 4) + '\n', { mode: 0o600 })
+  ctx.log('auth.json copied\n')
+}
+
+async function installedPackages(path: string): Promise<any[]> {
+  const file = join(path, 'vendor/composer/installed.json')
+  if (!existsSync(file)) return []
+  const json = await readJson(file)
+  return json.packages ?? json
+}
+
+/**
+ * Plugins the source got through Composer are required with Composer in the target; returns
+ * the others, which have to be copied. Libraries those declare are required as well.
+ */
+async function composerPlugins(
+  ctx: Context,
+  php: string,
+  path: string,
+  sourcePath: string,
+  plugins: string[]
+): Promise<string[]> {
+  if (!plugins.length) return []
+  const managed = new Map<string, any>()
+  for (const pkg of await installedPackages(sourcePath)) {
+    const dir = pkg['install-path']
+    if (dir) managed.set(resolve(sourcePath, 'vendor/composer', dir), pkg)
+  }
+  const present = new Set<string>()
+  for (const pkg of await installedPackages(path)) {
+    present.add(pkg.name)
+    for (const name of Object.keys(pkg.replace ?? {})) present.add(name)
+  }
+  const source = existsSync(join(sourcePath, 'composer.json'))
+    ? await readJson(join(sourcePath, 'composer.json'))
+    : {}
+
+  const local: string[] = []
+  const wanted: string[] = []
+  for (const plugin of plugins) {
+    const pkg = managed.get(resolve(sourcePath, 'plugins', plugin))
+    if (!pkg) local.push(plugin)
+    else if (present.has(pkg.name)) ctx.log(`${pkg.name}: already installed\n`)
+    else wanted.push(`${pkg.name}:${source.require?.[pkg.name] ?? pkg.version}`)
+  }
+
+  // Names of the source's own plugins: these are copied, never fetched as libraries.
+  const own = new Set<string>()
+  const libraries = new Map<string, string>()
+  for (const plugin of (await projectContents(sourcePath)).plugins) {
+    const file = join(sourcePath, 'plugins', plugin, 'composer.json')
+    if (managed.has(resolve(sourcePath, 'plugins', plugin)) || !existsSync(file)) continue
+    const json = await readJson(file).catch(() => ({}))
+    if (json.name) own.add(json.name)
+    if (!local.includes(plugin)) continue
+    for (const [name, version] of Object.entries(json.require ?? {})) {
+      if (!name.includes('/') || KEPT_PACKAGES.test(name) || name === 'composer/installers')
+        continue
+      if (!present.has(name) && typeof version === 'string') libraries.set(name, version)
+    }
+  }
+  const needed = [...libraries]
+    .filter(([name]) => !own.has(name))
+    .map(([name, version]) => `${name}:${version}`)
+
+  if (wanted.length) {
+    const file = join(path, 'composer.json')
+    const target = await readJson(file)
+    mergeRepositories(source, sourcePath, target)
+    await writeFile(file, JSON.stringify(target, null, 4) + '\n')
+    await copyAuth(ctx, sourcePath, path)
+    await composer(ctx, php, path, 'require', '--with-all-dependencies', ...wanted)
+  }
+  if (needed.length) {
+    const add = (...names: string[]) =>
+      composer(ctx, php, path, 'require', '--with-all-dependencies', ...names)
+    // One conflicting library must not keep the others out.
+    await add(...needed).catch(async () => {
+      for (const name of needed) {
+        await add(name).catch(() => ctx.log(`WARNING: could not install ${name}\n`))
+      }
+    })
+  }
+  return local
 }
 
 async function snapshot(path: string, names: string[]) {
@@ -450,6 +539,7 @@ export async function copyFromProject(
     throw new Error('unknownItem')
   }
   await backup(ctx, php, path, root)
+  const local = await composerPlugins(ctx, php, path, request.source, plugins)
   const replaced = join(
     backupDir(root, path),
     'replaced',
@@ -461,7 +551,7 @@ export async function copyFromProject(
 
   // With themeOnly, the source's content stays behind and the target keeps its own.
   const CONTENT_DIRS = ['content', 'meta']
-  const items = [...themes.map((t) => join('themes', t)), ...plugins.map((p) => join('plugins', p))]
+  const items = [...themes.map((t) => join('themes', t)), ...local.map((p) => join('plugins', p))]
   for (const item of items) {
     const target = join(path, item)
     const themeOnly = !!request.themeOnly && themes.some((t) => item === join('themes', t))
