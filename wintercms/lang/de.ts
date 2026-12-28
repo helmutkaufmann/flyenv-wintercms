@@ -45,7 +45,7 @@ export default {
   site: 'Website anlegen',
   composerFile: 'Aus composer.json übernehmen (optional)',
   composerHint:
-    'Installiert dessen Pakete und Repositories. Eine auth.json daneben wird kopiert; SSH-Schlüssel und dein globales Composer-Login funktionieren auch. Plugins dieses Projekts, die nicht per Composer installiert sind, werden mitkopiert.',
+    'Installiert dessen Pakete und Repositories. Eine auth.json daneben wird kopiert; SSH-Schlüssel und dein globales Composer-Login funktionieren auch. Plugins dieses Projekts, die nicht per Composer installiert sind, werden mitkopiert. Die Themes werden ohne Inhalte kopiert und das aktive Theme wird aktiviert.',
   importConfirm:
     'Pakete und Repositories aus {file} in {path} übernehmen und installieren? Nur vertrauenswürdige Dateien importieren: Pakete führen Code aus. Vorher wird gesichert.',
   restoreConfirm:

@@ -381,10 +381,81 @@ async function migrateSkippingBroken(ctx: Context, php: string, path: string) {
 }
 
 /**
- * composer.json does not know about plugins that were put into plugins/ by hand, so copy those
- * from the project the composer.json belongs to. Plugins already present are left alone.
+ * Theme settings saved in the backend live in the database, and themes may fail without them.
+ * Settings the target already has are kept. The values are never logged.
  */
-async function copyLocalPlugins(ctx: Context, php: string, path: string, composerFile: string) {
+async function copyThemeSettings(ctx: Context, php: string, path: string, sourcePath: string) {
+  const silent = { ...ctx, log: () => {} }
+  try {
+    const output = await runPhpScript(
+      silent,
+      php,
+      sourcePath,
+      `echo "\\nFLYENV_JSON" . DB::table('cms_theme_data')->get(['theme', 'data'])->toJson();`
+    )
+    const rows = output.slice(output.lastIndexOf('FLYENV_JSON') + 11)
+    await runPhpScript(
+      silent,
+      php,
+      path,
+      `foreach (json_decode(getenv('WINTER_THEME_DATA')) as $row) {
+    if (!DB::table('cms_theme_data')->where('theme', $row->theme)->exists()) {
+        DB::table('cms_theme_data')->insert(['theme' => $row->theme, 'data' => $row->data]);
+    }
+}`,
+      { WINTER_THEME_DATA: rows }
+    )
+    ctx.log('theme settings copied\n')
+  } catch {
+    ctx.log('WARNING: theme settings could not be copied\n')
+  }
+}
+
+/**
+ * Copies the source's themes without content/ and meta/ and activates the source's theme.
+ * Files are laid over an existing theme, so the target keeps its own content; with `replaced`
+ * the previous version is saved there first.
+ */
+async function copyThemes(
+  ctx: Context,
+  php: string,
+  path: string,
+  sourcePath: string,
+  replaced?: string
+) {
+  const { themes, activeTheme } = await projectContents(sourcePath, ctx, php)
+  for (const theme of themes) {
+    const source = join(sourcePath, 'themes', theme)
+    const target = join(path, 'themes', theme)
+    if (replaced && existsSync(target)) {
+      await cp(target, join(replaced, 'themes', theme), { recursive: true })
+      ctx.log(`themes/${theme}: previous version kept in ${replaced}\n`)
+    }
+    const content = new Set([join(source, 'content'), join(source, 'meta')])
+    await cp(source, target, {
+      recursive: true,
+      dereference: true,
+      filter: (file) =>
+        !['node_modules', '.git', '.DS_Store'].includes(basename(file)) && !content.has(file)
+    })
+    ctx.log(`copied themes/${theme}\n`)
+  }
+  if (themes.length) await copyThemeSettings(ctx, php, path, sourcePath)
+  if (activeTheme) await artisan(ctx, php, path, 'theme:use', activeTheme, '--force')
+  else if (themes.length) ctx.log('WARNING: the active theme of the source could not be read\n')
+}
+
+/**
+ * composer.json does not know about themes and about plugins that were put into plugins/ by hand,
+ * so copy those from the project it belongs to. Plugins already present are left alone.
+ */
+async function copyProjectFiles(
+  ctx: Context,
+  php: string,
+  path: string,
+  composerFile: string,
+  replaced?: string
+) {
   const sourcePath = dirname(composerFile)
   if (resolve(sourcePath) === resolve(path) || !isWinterProject(sourcePath)) return
   const missing = (await projectContents(sourcePath)).plugins.filter(
@@ -401,6 +472,7 @@ async function copyLocalPlugins(ctx: Context, php: string, path: string, compose
   }
   if (local.length) await migrateSkippingBroken(ctx, php, path)
   await copyDisabledState(ctx, php, path, sourcePath)
+  await copyThemes(ctx, php, path, sourcePath, replaced)
 }
 
 export async function createProject(ctx: Context, request: CreateRequest): Promise<void> {
@@ -464,7 +536,7 @@ export async function createProject(ctx: Context, request: CreateRequest): Promi
   })
   if (request.composerFile) {
     // Last, so that the project is usable even if one of these plugins fails to migrate.
-    await copyLocalPlugins(ctx, request.phpBin, path, request.composerFile)
+    await copyProjectFiles(ctx, request.phpBin, path, request.composerFile)
     await remirror(ctx, request.phpBin, path)
   }
 }
@@ -757,7 +829,9 @@ export async function runAction(
         throw error
       }
       await artisan(ctx, php, path, 'winter:up')
-      await copyLocalPlugins(ctx, php, path, arg!)
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+      const replaced = join(backupDir(backupRoot, path), 'replaced', stamp)
+      await copyProjectFiles(ctx, php, path, arg!, replaced)
       await remirror(ctx, php, path)
       break
     }

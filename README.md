@@ -42,7 +42,9 @@ New projects use SQLite and Winter 1.3, which is a development branch, not a sta
 
 In **New project** or **Import composer.json**, choose the `composer.json` in your existing project's
 folder. Its packages are installed with Composer, and its plugins that were not installed with
-Composer are copied. Plugins disabled there are disabled here too. If a copied plugin's migration fails, it is disabled and named in the log.
+Composer are copied. Its themes are copied without text blocks, static pages and menus, and its
+active theme is activated, along with its theme settings. If the home page is a static page, you
+get "404" until you create it. Plugins disabled there are disabled here too. If a copied plugin's migration fails, it is disabled and named in the log.
 
 ## Copy themes and plugins from another project
 

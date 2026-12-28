@@ -16,7 +16,10 @@ endorsed by the Winter CMS project. macOS only for now; License: MIT.
 - If the imported `composer.json` belongs to a Winter project, its plugins that Composer does
   not install are copied as well (without `.git`), with the libraries they name. A plugin whose
   migration fails is disabled and reported in the log. Plugins disabled in that project are
-  disabled too (also after "Copy from project").
+  disabled too (also after "Copy from project"). Its themes are copied without `content/` and
+  `meta/`, and its active theme is activated. Theme settings saved in the backend are copied
+  where the project has none (images attached to them are not). A theme whose home page is a
+  static page shows "404" until that page exists.
 - Private repositories: an `auth.json` next to the imported file is copied (mode 600);
   SSH keys and the global Composer credentials are used as usual. Prompts are disabled, so
   missing credentials make the task fail.

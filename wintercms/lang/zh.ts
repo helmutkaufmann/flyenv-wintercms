@@ -44,7 +44,7 @@ export default {
   site: '添加站点',
   composerFile: '从 composer.json 导入（可选）',
   composerHint:
-    '安装其中的软件包和仓库。同目录的 auth.json 会被复制；SSH 密钥和全局 Composer 登录同样有效。该项目中未通过 Composer 安装的插件也会一并复制。',
+    '安装其中的软件包和仓库。同目录的 auth.json 会被复制；SSH 密钥和全局 Composer 登录同样有效。该项目中未通过 Composer 安装的插件也会一并复制。其主题会复制（不含内容），并启用其当前主题。',
   importConfirm:
     '将 {file} 中的软件包和仓库安装到 {path}？请只导入可信文件（软件包会执行代码）。将先备份。',
   restoreConfirm: '用备份覆盖 {path} 中的 .env、Composer 文件和 SQLite 数据库？将先备份当前状态。',
