@@ -41,6 +41,8 @@ export interface ProjectContents {
   themes: string[]
   plugins: string[]
   media: boolean
+  /** Theme the project currently uses, if it could be read. */
+  activeTheme?: string
 }
 
 export interface CopyRequest {

@@ -16,11 +16,16 @@ endorsed by the Winter CMS project. macOS only for now; License: MIT.
 - Private repositories: an `auth.json` next to the imported file is copied (mode 600);
   SSH keys and the global Composer credentials are used as usual. Prompts are disabled, so
   missing credentials make the task fail.
-- Copy themes (with layouts, pages, partials, content, assets), local plugins and media from
-  another project. "Theme only" leaves out `content/` and `meta/` (the target keeps its own). CMS pages under
-  `pages/` are part of the theme and are copied. Database content (theme settings, database
-  templates) is not copied, and no
-  asset build (`npm`) is run.
+- Copy themes (layouts, pages, partials, assets), local plugins and media from another
+  project. By default all themes are selected, "Theme only" is on, and the target switches to
+  the source project's active theme. Untick what you don't want.
+  - "Theme only" leaves out `content/` (text blocks, static pages) and `meta/` (menus); the
+    target keeps its own. CMS pages under `pages/` are still copied.
+  - A theme or plugin that already exists is replaced; the old version is kept in the backup folder.
+  - The active theme is read from the source's database. If that is not reachable, pick the
+    theme under "Activate theme".
+  - Database content (theme settings, database templates) is not copied, and no asset build
+    (`npm`) is run.
 - Send mail to Mailpit: sets the `MAIL_*` lines in `.env` (mail settings saved in the Winter
   backend take precedence). Mailpit has to be running.
 - Add a FlyEnv site for any project

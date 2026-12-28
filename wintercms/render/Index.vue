@@ -224,7 +224,7 @@
       const source = result.filePaths?.[0]
       if (result.canceled || !source) return
       await exclusive(async () => {
-        const contents = await call<ProjectContents>('contents', source)
+        const contents = await call<ProjectContents>('contents', item.phpBin, source)
         copying.value = { item, source, contents }
       })
       return

@@ -43,3 +43,14 @@ assert.ok(!existsSync(join(target, 'themes/mine/content/secret.htm')))
 assert.ok(existsSync(join(target, 'themes/mine/content/own.htm')))
 assert.ok(existsSync(join(target, 'themes/mine/layouts/extra.htm')))
 console.log('theme only ok')
+
+assert.equal((await projectContents(source, ctx, php)).activeTheme, 'demo')
+await runAction(
+  ctx,
+  'copy',
+  php,
+  source,
+  backups,
+  JSON.stringify({ ...only, source: target })
+).then(async () => assert.equal((await projectContents(source, ctx, php)).activeTheme, 'mine'))
+console.log('active theme ok')

@@ -38,6 +38,21 @@ Create and manage local [Winter CMS](https://wintercms.com) projects from within
 
 New projects use SQLite and Winter 1.3, which is a development branch, not a stable release.
 
+## Copy a theme from another project
+
+1. In the target project, click **Copy from project** and choose the source project's folder.
+2. All themes are selected, "Theme only" is on, and the source's active theme is chosen under
+   "Activate theme". Change any of these if needed, then click **Copy**.
+
+"Theme only" leaves out text blocks, static pages and menus. CMS pages are still copied. A theme
+that already exists in the target is replaced, and the old version is kept in the backup folder.
+
+## Troubleshooting
+
+**"Forbidden" in the browser:** the FlyEnv site probably points to a folder that was moved or
+deleted. Under **Site**, edit the entry and set its root to your project's `public` folder.
+"Add site" does not change a domain that already exists.
+
 ## Update the plugin
 
 Open **Settings → Plugin Market → Third-party sources**, click **Refresh**, then install the new

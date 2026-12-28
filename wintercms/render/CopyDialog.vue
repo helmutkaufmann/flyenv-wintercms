@@ -44,11 +44,11 @@
 
   const props = defineProps<{ source: string; contents: ProjectContents }>()
   const emit = defineEmits<{ close: []; copy: [request: CopyRequest] }>()
-  const themes = ref<string[]>([])
+  const themes = ref<string[]>([...props.contents.themes])
   const plugins = ref<string[]>([])
   const media = ref(false)
-  const themeOnly = ref(false)
-  const activate = ref('')
+  const themeOnly = ref(true)
+  const activate = ref(props.contents.activeTheme ?? '')
   watch(themes, (list) => {
     if (!list.includes(activate.value)) activate.value = ''
   })

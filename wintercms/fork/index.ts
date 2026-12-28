@@ -66,14 +66,8 @@ class WinterCMS extends Base {
     })
   }
 
-  contents(path: string) {
-    return new ForkPromise<ProjectContents>(async (resolve, reject) => {
-      try {
-        resolve(await projectContents(path))
-      } catch (error) {
-        reject(error)
-      }
-    })
+  contents(phpBin: string, path: string) {
+    return this.task<ProjectContents>(path, (ctx) => projectContents(path, ctx, phpBin))
   }
 
   mirror(phpBin: string, path: string) {

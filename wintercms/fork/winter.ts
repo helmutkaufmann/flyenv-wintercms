@@ -394,7 +394,11 @@ const subDirs = async (dir: string) =>
         .sort()
     : []
 
-export async function projectContents(path: string): Promise<ProjectContents> {
+export async function projectContents(
+  path: string,
+  ctx?: Context,
+  php?: string
+): Promise<ProjectContents> {
   assertProject(path)
   const plugins: string[] = []
   for (const author of await subDirs(join(path, 'plugins'))) {
@@ -402,8 +406,21 @@ export async function projectContents(path: string): Promise<ProjectContents> {
       plugins.push(`${author}/${name}`)
     }
   }
+  const themes = await subDirs(join(path, 'themes'))
+  let activeTheme: string | undefined
+  if (ctx && php) {
+    // Needs the project's database; without it the user picks the theme by hand.
+    const list = await artisan(ctx, php, path, 'theme:list').catch(() => '')
+    activeTheme = themes.find((theme) =>
+      list.split('\n').some((row) => {
+        const [, name, active] = row.split('|').map((cell) => cell.trim())
+        return name === theme && active === 'Yes'
+      })
+    )
+  }
   return {
-    themes: await subDirs(join(path, 'themes')),
+    activeTheme,
+    themes,
     plugins,
     media: existsSync(join(path, 'storage', 'app', 'media'))
   }
