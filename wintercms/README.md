@@ -1,0 +1,41 @@
+# Winter CMS Manager (unofficial)
+
+FlyEnv plugin to create and manage local Winter CMS projects. Not affiliated with or
+endorsed by the Winter CMS project. macOS only for now; License: MIT.
+
+## Features
+
+- New project: `composer create-project wintercms/winter` (1.3 development branch, PHP 8.2+), SQLite, migrations, admin account,
+  `public/` mirror, optional FlyEnv site
+- Add an existing Winter project
+- Info, migrate, clear cache, back up, restore, `composer update`, add a plugin with `composer require`
+- Import from another `composer.json` (new or existing project): `require`, `require-dev`,
+  `repositories` (relative `path` repositories are made absolute), `allow-plugins` and
+  `minimum-stability`. Winter core and `laravel/framework` keep the project's versions;
+  scripts, audit and TLS settings are not copied.
+- Private repositories: an `auth.json` next to the imported file is copied (mode 600);
+  SSH keys and the global Composer credentials are used as usual. Prompts are disabled, so
+  missing credentials make the task fail.
+- Copy themes (with layouts, pages, partials, content, assets), local plugins and media from
+  another project. "Theme only" leaves out `content/` and `meta/` (the target keeps its own). CMS pages under
+  `pages/` are part of the theme and are copied. Database content (theme settings, database
+  templates) is not copied, and no
+  asset build (`npm`) is run.
+- Add a FlyEnv site for any project
+
+## Requirements
+
+A PHP version installed in FlyEnv and `composer` on the PATH.
+
+## Limits
+
+- New projects use SQLite and Winter 1.3, which is not a stable release yet. Winter 1.2 is not
+  offered because Composer blocks its `composer/installers` dependency (security advisory).
+- Backups contain `.env`, the Composer files and a SQLite database. They do not contain
+  MySQL/PostgreSQL data, uploads or themes. Restore backs up the current state first.
+- Backups include `.env` secrets and stay in `<FlyEnv data>/wintercms/backups`.
+
+## Develop
+
+    yarn plugin:dev wintercms
+    yarn plugin:build wintercms
