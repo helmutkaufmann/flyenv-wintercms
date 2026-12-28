@@ -381,6 +381,49 @@ async function migrateSkippingBroken(ctx: Context, php: string, path: string) {
 }
 
 /**
+ * Block plugins with an allow-list start with every block disabled, so pages using blocks fail.
+ * Only the allow-list is taken over (no other settings), and only while the target allows none.
+ */
+async function copyAllowedBlocks(ctx: Context, php: string, path: string, sourcePath: string) {
+  const silent = { ...ctx, log: () => {} }
+  try {
+    const output = await runPhpScript(
+      silent,
+      php,
+      sourcePath,
+      `$found = [];
+foreach (DB::table('system_settings')->get(['item', 'value']) as $row) {
+    $value = json_decode($row->value ?: '', true);
+    if (!is_array($value)) continue;
+    $keys = array_intersect_key($value, array_flip(['allow_all_blocks', 'enabled_blocks']));
+    if ($keys) $found[$row->item] = $keys;
+}
+echo "\\nFLYENV_JSON" . json_encode((object) $found);`
+    )
+    // PHP errors can leave the exit code at 0, so look for the marker itself.
+    if (!output.includes('FLYENV_JSON')) throw new Error('noResult')
+    const found = output.slice(output.lastIndexOf('FLYENV_JSON') + 11).trim()
+    if (found === '{}') return
+    await runPhpScript(
+      silent,
+      php,
+      path,
+      `foreach (json_decode(getenv('WINTER_BLOCKS'), true) as $item => $keys) {
+    $row = DB::table('system_settings')->where('item', $item)->first();
+    $value = $row ? (json_decode($row->value ?: '', true) ?: []) : [];
+    if (!empty($value['allow_all_blocks']) || !empty($value['enabled_blocks'])) continue;
+    DB::table('system_settings')->updateOrInsert(['item' => $item], ['value' => json_encode($keys + $value)]);
+}`,
+      { WINTER_BLOCKS: found }
+    )
+    await artisan(ctx, php, path, 'cache:clear')
+    ctx.log('allowed blocks copied\n')
+  } catch {
+    ctx.log('WARNING: the allowed blocks could not be copied\n')
+  }
+}
+
+/**
  * Theme settings saved in the backend live in the database, and themes may fail without them.
  * Settings the target already has are kept. The values are never logged.
  */
@@ -393,6 +436,7 @@ async function copyThemeSettings(ctx: Context, php: string, path: string, source
       sourcePath,
       `echo "\\nFLYENV_JSON" . DB::table('cms_theme_data')->get(['theme', 'data'])->toJson();`
     )
+    if (!output.includes('FLYENV_JSON')) throw new Error('noResult')
     const rows = output.slice(output.lastIndexOf('FLYENV_JSON') + 11)
     await runPhpScript(
       silent,
@@ -473,6 +517,7 @@ async function copyProjectFiles(
   if (local.length) await migrateSkippingBroken(ctx, php, path)
   await copyDisabledState(ctx, php, path, sourcePath)
   await copyThemes(ctx, php, path, sourcePath, replaced)
+  await copyAllowedBlocks(ctx, php, path, sourcePath)
 }
 
 export async function createProject(ctx: Context, request: CreateRequest): Promise<void> {
