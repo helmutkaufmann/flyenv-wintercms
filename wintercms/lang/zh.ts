@@ -60,5 +60,10 @@ export default {
     '同名主题和插件将被替换，旧版本保存在备份目录。不复制数据库内容（如主题设置）。请只从可信项目复制。',
   sameProject: '源和目标是同一项目',
   unknownItem: '源项目中未找到所选内容',
-  themeOnly: '仅主题，不含内容（文本块、静态页面、菜单）'
+  themeOnly: '仅主题，不含内容（文本块、静态页面、菜单）',
+  mailpit: '使用 Mailpit',
+  useMailpit: '将邮件发送到 Mailpit (127.0.0.1:1025)',
+  mailpitConfirm:
+    '将 {path} 的 .env 邮件设置改为 Mailpit？将先备份。Winter 后台保存的邮件设置优先于 .env。',
+  envMissing: '项目没有 .env 文件'
 }

@@ -106,6 +106,7 @@
     'require',
     'import',
     'copy',
+    'mailpit',
     'site'
   ] as const
   const creating = ref(false)
@@ -152,6 +153,7 @@
     await exclusive(async () => {
       const { path, phpBin, domain, addSite, adminLogin, adminEmail, adminPassword } = form
       const composerFile = form.composerFile || undefined
+      const mailpit = !!form.mailpit
       const url = `http://${domain}`
       await call('create', {
         path,
@@ -160,7 +162,8 @@
         adminLogin,
         adminEmail,
         adminPassword,
-        composerFile
+        composerFile,
+        mailpit
       })
       await remember(path, phpBin)
       if (addSite) {
@@ -198,6 +201,11 @@
         arg = result.filePaths?.[0]
         if (result.canceled || !arg) return
         await ElMessageBox.confirm(WinterT('importConfirm', { file: arg, path: item.path }), {
+          type: 'warning'
+        })
+      }
+      if (action === 'mailpit') {
+        await ElMessageBox.confirm(WinterT('mailpitConfirm', { path: item.path }), {
           type: 'warning'
         })
       }

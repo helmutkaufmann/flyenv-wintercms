@@ -226,6 +226,32 @@ async function snapshot(path: string, names: string[]) {
   }
 }
 
+// Mailpit's default SMTP listener. It needs no login and no encryption.
+const MAILPIT_ENV: Record<string, string> = {
+  MAIL_MAILER: 'smtp',
+  MAIL_HOST: '127.0.0.1',
+  MAIL_PORT: '1025',
+  MAIL_USERNAME: 'null',
+  MAIL_PASSWORD: 'null',
+  MAIL_ENCRYPTION: 'null'
+}
+
+/** Points the project's .env at Mailpit and leaves every other line as it is. */
+export async function useMailpit(path: string) {
+  const file = join(path, '.env')
+  if (!existsSync(file)) throw new Error('envMissing')
+  let env = await readFile(file, 'utf8')
+  const values = { ...MAILPIT_ENV }
+  // Older projects select the transport with MAIL_DRIVER.
+  if (/^MAIL_DRIVER=/m.test(env)) values.MAIL_DRIVER = 'smtp'
+  for (const [key, value] of Object.entries(values)) {
+    const line = new RegExp(`^${key}=.*$`, 'gm')
+    if (line.test(env)) env = env.replace(line, `${key}=${value}`)
+    else env = `${env.replace(/\n*$/, '\n')}${key}=${value}\n`
+  }
+  await writeFile(file, env)
+}
+
 export async function createProject(ctx: Context, request: CreateRequest): Promise<void> {
   const path = resolve(request.path)
   if (!isAbsolute(request.path)) throw new Error('invalidPath')
@@ -275,6 +301,7 @@ export async function createProject(ctx: Context, request: CreateRequest): Promi
     { mode: 0o600 }
   )
 
+  if (request.mailpit) await useMailpit(path)
   await artisan(ctx, request.phpBin, path, 'package:discover')
   await artisan(ctx, request.phpBin, path, 'key:generate', '--force')
   await artisan(ctx, request.phpBin, path, 'winter:up')
@@ -532,6 +559,11 @@ export async function runAction(
       break
     case 'restore':
       await restore(ctx, php, path, backupRoot, arg ?? '')
+      break
+    case 'mailpit':
+      await backup(ctx, php, path, backupRoot)
+      await useMailpit(path)
+      ctx.log('.env now sends mail to Mailpit (127.0.0.1:1025)\n')
       break
     case 'copy':
       await copyFromProject(ctx, php, path, backupRoot, JSON.parse(arg ?? '{}'))

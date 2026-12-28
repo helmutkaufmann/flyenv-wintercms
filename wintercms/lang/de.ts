@@ -62,5 +62,10 @@ export default {
     'Vorhandene Themes und Plugins mit gleichem Namen werden ersetzt; die alten bleiben im Sicherungsordner. Datenbankinhalte wie Theme-Einstellungen werden nicht kopiert. Nur aus vertrauenswürdigen Projekten kopieren.',
   sameProject: 'Quelle und Ziel sind dasselbe Projekt',
   unknownItem: 'Auswahl im Quellprojekt nicht gefunden',
-  themeOnly: 'Nur das Theme, ohne Inhalte (Textblöcke, statische Seiten, Menüs)'
+  themeOnly: 'Nur das Theme, ohne Inhalte (Textblöcke, statische Seiten, Menüs)',
+  mailpit: 'Mailpit verwenden',
+  useMailpit: 'E-Mails an Mailpit senden (127.0.0.1:1025)',
+  mailpitConfirm:
+    'Die Mail-Einstellungen in der .env von {path} auf Mailpit ändern? Vorher wird gesichert. Im Winter-Backend gespeicherte Mail-Einstellungen haben Vorrang vor .env.',
+  envMissing: 'Das Projekt hat keine .env-Datei'
 }

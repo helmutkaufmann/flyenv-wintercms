@@ -33,6 +33,9 @@
       <el-form-item>
         <el-checkbox v-model="form.addSite">{{ WinterT('addSite') }}</el-checkbox>
       </el-form-item>
+      <el-form-item>
+        <el-checkbox v-model="form.mailpit">{{ WinterT('useMailpit') }}</el-checkbox>
+      </el-form-item>
       <el-form-item :label="WinterT('adminLogin')" prop="adminLogin">
         <el-input v-model="form.adminLogin" />
       </el-form-item>
@@ -69,7 +72,8 @@
     adminLogin: 'admin',
     adminEmail: '',
     adminPassword: '',
-    composerFile: ''
+    composerFile: '',
+    mailpit: true
   })
   const rule = (extra: Record<string, unknown> = {}) => [
     { required: true, message: WinterT('required'), trigger: 'blur', ...extra }

@@ -12,6 +12,7 @@ export interface CreateRequest {
   adminEmail: string
   adminPassword: string
   composerFile?: string
+  mailpit?: boolean
 }
 
 export interface InstanceInfo {
@@ -21,7 +22,15 @@ export interface InstanceInfo {
 }
 
 export type InstanceAction =
-  'migrate' | 'cacheClear' | 'update' | 'backup' | 'require' | 'restore' | 'import' | 'copy'
+  | 'migrate'
+  | 'cacheClear'
+  | 'update'
+  | 'backup'
+  | 'require'
+  | 'restore'
+  | 'import'
+  | 'copy'
+  | 'mailpit'
 
 export const DOMAIN_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i
 export const PACKAGE_PATTERN =

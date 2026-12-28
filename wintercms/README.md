@@ -21,6 +21,8 @@ endorsed by the Winter CMS project. macOS only for now; License: MIT.
   `pages/` are part of the theme and are copied. Database content (theme settings, database
   templates) is not copied, and no
   asset build (`npm`) is run.
+- Send mail to Mailpit: sets the `MAIL_*` lines in `.env` (mail settings saved in the Winter
+  backend take precedence). Mailpit has to be running.
 - Add a FlyEnv site for any project
 
 ## Requirements
