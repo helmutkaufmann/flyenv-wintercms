@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import IPC from '@/util/IPC'
 import { StorageGetAsync, StorageSetAsync } from '@/util/Storage'
 import { AppStore } from '@/store/app'
+import { BrewStore } from '@/store/brew'
 import type { WinterInstance } from '../shared'
 import { WinterT } from './lang'
 
@@ -89,7 +90,23 @@ export async function addFlyEnvSite(domain: string, root: string, phpVersion?: n
   if (appStore.hosts.some((h: any) => h.name === host.name)) throw new Error('siteExists')
   const data = await hostRequest('handleHost', host, 'add', {}, false)
   if (!data?.host) throw new Error('hostFileError')
-  appStore.hosts.splice(0, appStore.hosts.length, ...data.host)
+  // Reloads the list and refreshes the Site page's cached copy of it.
+  await appStore.initHost()
   const setup: any = appStore.config.setup
   await hostRequest('writeHosts', setup.hosts.write, setup.hosts?.ipv6 ?? true)
+  restartWebServers()
+}
+
+/** Running web servers have to restart to pick up the new site. */
+function restartWebServers() {
+  const brew = BrewStore()
+  for (const name of ['apache', 'nginx', 'caddy'] as const) {
+    const installed = brew.module(name).installed
+    if (installed.some((v: any) => v.run) && !installed.some((v: any) => v.running)) {
+      brew
+        .currentVersion(name)
+        ?.restart?.()
+        ?.catch?.(() => {})
+    }
+  }
 }

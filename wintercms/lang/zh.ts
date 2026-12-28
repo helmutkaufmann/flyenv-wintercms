@@ -28,7 +28,7 @@ export default {
   packagePrompt: 'Composer 包名，如 winter/wn-blog-plugin:dev-main',
   output: '输出',
   done: '完成',
-  siteHint: '站点已添加，如无响应请重启 Web 服务器。',
+  siteHint: '站点已添加。',
   siteFailed: '项目已创建，但站点添加失败：{message}',
   version: '版本',
   database: '数据库',

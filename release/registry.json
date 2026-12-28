@@ -5,7 +5,7 @@
       "apiVersion": 1,
       "id": "wintercms",
       "name": "Winter CMS Manager",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "description": {
         "en": "Unofficial plugin: create and manage local Winter CMS projects (install, migrate, update, Composer plugins, backups).",
         "de": "Inoffizielles Plugin: lokale Winter-CMS-Projekte anlegen und verwalten (Installation, Migration, Updates, Composer-Plugins, Sicherungen).",
@@ -27,8 +27,8 @@
         "macOS"
       ],
       "artifact": {
-        "url": "https://github.com/helmutkaufmann/flyenv-wintercms/releases/download/v0.1.1/wintercms-0.1.1.flyenv-plugin",
-        "sha256": "0031861fc089dcc02a49467bb8398e1c59404f762c73edd92f4db1d818b0f545"
+        "url": "https://github.com/helmutkaufmann/flyenv-wintercms/releases/download/v0.1.2/wintercms-0.1.2.flyenv-plugin",
+        "sha256": "26aa0171cf88fc886af166b501050fd2bdb9a9883cedda9eeeb1264a34790331"
       },
       "homepage": "https://github.com/helmutkaufmann/flyenv-wintercms"
     }

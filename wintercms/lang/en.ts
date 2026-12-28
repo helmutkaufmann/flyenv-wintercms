@@ -28,7 +28,7 @@ export default {
   packagePrompt: 'Composer package, e.g. winter/wn-blog-plugin:dev-main',
   output: 'Output',
   done: 'Done',
-  siteHint: 'Site added. Restart your web server if it does not respond.',
+  siteHint: 'Site added.',
   siteFailed: 'Project created, but the FlyEnv site could not be added: {message}',
   version: 'Winter version',
   database: 'Database',
